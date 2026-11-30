@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse — 8×16 Sequencer</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1018;--panel:#151c28;--line:#2a3749;--muted:#93a4ba;--text:#edf3fb;--accent:#63e6be;--accent2:#7aa7ff;--hot:#ffb86b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1b2c3b 0,transparent 38%),var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:30px 22px 50px}header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--accent),#5b9dff);display:grid;place-items:center;color:#07131a;font-weight:900;font-size:20px}
+h1{font-size:22px;letter-spacing:.02em;margin:0}.sub{color:var(--muted);font-size:12px;margin-top:2px}.status{display:flex;align-items:center;gap:9px;padding:9px 13px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:#111925}
+.dot{width:8px;height:8px;border-radius:50%;background:#738196}.dot.on{background:var(--accent);box-shadow:0 0 12px #63e6be88}
+.panel{background:linear-gradient(180deg,#182230,#131b27);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 14px 40px #0003;margin-bottom:16px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}button,input{font:inherit}button{border:1px solid var(--line);background:#202c3b;color:var(--text);padding:10px 15px;border-radius:10px;cursor:pointer;font-weight:650;transition:.15s}
+button:hover{border-color:#61758e;transform:translateY(-1px)}button.primary{background:var(--accent);color:#082019;border-color:transparent}button.stop{background:#38232b;color:#ff9ca9;border-color:#633744}button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.control{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#101824;color:var(--muted)}.control input{width:64px;background:transparent;border:0;color:var(--text);outline:none}
+.control input[type=range]{width:125px;accent-color:var(--accent)}.spacer{flex:1}.note{color:var(--muted);font-size:12px;margin:12px 2px 0}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}h2{font-size:15px;margin:0;letter-spacing:.04em;text-transform:uppercase;color:#c4d1e1}
+.legend{display:flex;gap:14px;color:var(--muted);font-size:12px}.key{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;background:#273749}.key.active{background:var(--accent)}.key.play{background:var(--hot)}
+.grid-wrap{overflow-x:auto;padding-bottom:4px}.grid{display:grid;grid-template-columns:76px repeat(16,minmax(34px,1fr));gap:7px;min-width:760px;align-items:center}
+.stepnum{text-align:center;color:#8293a9;font-size:11px;padding-bottom:4px}.stepnum.beat{color:var(--text);font-weight:800}
+.channel{display:flex;align-items:center;gap:8px;color:#d9e5f2;font-weight:700}.chmark{width:7px;height:24px;border-radius:4px;background:var(--accent2)}
+.cell{height:36px;border:1px solid #344256;border-radius:8px;background:#202b39;cursor:pointer;transition:.12s;position:relative;padding:0}
+.cell:hover{border-color:#9db2cb;background:#29394b}.cell.active{background:linear-gradient(145deg,#75f0c6,#3bbf9c);border-color:#83f3d0;box-shadow:0 3px 14px #54dcb344}
+.cell.playing{outline:2px solid var(--hot);outline-offset:2px}.cell.active.playing{background:linear-gradient(145deg,#ffe0a8,#ffad62);border-color:#ffe0a8}
+.cvlist{display:grid;grid-template-columns:repeat(2,minmax(260px,1fr));gap:12px}.cvrow{display:grid;grid-template-columns:52px 1fr 55px;gap:12px;align-items:center;padding:10px 12px;background:#111a26;border:1px solid #263448;border-radius:11px}
+.cvrow label{font-size:12px;font-weight:750;color:#c9d7e7}.cvrow input{width:100%;accent-color:var(--accent)}.cvval{text-align:right;color:var(--accent);font-variant-numeric:tabular-nums;font-size:12px}
+.footer{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin-top:12px}.pulse{width:8px;height:8px;border-radius:50%;background:var(--hot);display:inline-block;margin-right:6px}
+@media(max-width:700px){main{padding:18px 12px}.panel{padding:14px}.cvlist{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.spacer{display:none}.toolbar{align-items:stretch}.control{flex:1;justify-content:space-between}}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><div class="logo">P</div><div><h1>PULSE / STEP SEQUENCER</h1><div class="sub">8 kanalen · 16 stappen · ESP32-S3 + MCP4728</div></div></div><div class="status"><span class="dot" id="dot"></span><span id="status">Niet verbonden</span></div></header>
+<section class="panel"><div class="toolbar">
+<button class="primary" id="connect">↔ Verbinden met ESP32</button><button class="primary" id="start" disabled>▶ Start</button><button class="stop" id="stop" disabled>■ Stop</button>
+<div class="control">Tempo <input id="bpm" type="number" min="30" max="300" value="120"><span>BPM</span></div><div class="spacer"></div><button id="clear">Wis patroon</button></div><p class="note">Verbind via USB in Chrome of Edge op een computer. De ESP32 moet de bijbehorende firmware hebben.</p></section>
+<section class="panel"><div class="section-head"><h2>Step pattern</h2><div class="legend"><span><i class="key active"></i>Actief</span><span><i class="key play"></i>Afspelen</span></div></div>
+<div class="grid-wrap"><div class="grid" id="grid"></div></div><div class="footer"><span><i class="pulse"></i><span id="stepreadout">Klaar om af te spelen</span></span><span>Elke rij is één gate-kanaal</span></div></section>
+<section class="panel"><div class="section-head"><h2>CV-uitgang per kanaal</h2><span class="sub">12-bit DAC-waarde · 0–4095</span></div><div class="cvlist" id="cvlist"></div><p class="note">Deze schuiven stellen één vaste CV-waarde per kanaal in. De 16 stappen schakelen de gate aan of uit.</p></section>
+<div class="footer"><span>Pulse Sequencer · prototype v0.1</span><span>USB Serial · 115200 baud</span></div>
+</main>
+<script>
+const NCH=8,NST=16,pattern=Array.from({length:NCH},()=>Array(NST).fill(false)),cv=Array(NCH).fill(0);
+let port=null,writer=null,reader=null,readLoopActive=false;
+const $=id=>document.getElementById(id);
+function setStatus(msg,connected=false){$('status').textContent=msg;$('dot').classList.toggle('on',connected);$('start').disabled=!connected;$('stop').disabled=!connected;}
+function buildGrid(){const grid=$('grid');grid.append(document.createElement('div'));
+ for(let s=0;s<NST;s++){const el=document.createElement('div');el.className='stepnum'+(s%4===0?' beat':'');el.textContent=String(s+1).padStart(2,'0');grid.append(el);}
+ for(let ch=0;ch<NCH;ch++){const label=document.createElement('div');label.className='channel';label.innerHTML='<span class="chmark"></span>CH '+(ch+1);grid.append(label);
+ for(let s=0;s<NST;s++){const b=document.createElement('button');b.className='cell';b.type='button';b.setAttribute('aria-label',`Kanaal ${ch+1}, stap ${s+1}`);
+ b.addEventListener('click',()=>{pattern[ch][s]=!pattern[ch][s];b.classList.toggle('active',pattern[ch][s]);sendConfig();});grid.append(b);}}}
+function buildCV(){const box=$('cvlist');for(let ch=0;ch<NCH;ch++){const row=document.createElement('div');row.className='cvrow';const lab=document.createElement('label');lab.textContent='CH '+(ch+1);
+ const slider=document.createElement('input');slider.type='range';slider.min=0;slider.max=4095;slider.value=0;const val=document.createElement('span');val.className='cvval';val.textContent='0';
+ slider.addEventListener('input',()=>{cv[ch]=Number(slider.value);val.textContent=cv[ch];sendConfig();});row.append(lab,slider,val);box.append(row);}}
+function makeConfig(){const masks=pattern.map(row=>row.reduce((m,on,s)=>on?(m|(1<<s)):m,0));return ['CFG',Math.max(30,Math.min(300,Number($('bpm').value)||120)),...cv,...masks].join(',')+'\n';}
+async function send(line){if(!writer)return;try{await writer.write(new TextEncoder().encode(line));}catch(e){setStatus('Verbinding verloren');console.error(e);}}
+function sendConfig(){if(writer)send(makeConfig());}
+async function connect(){if(!('serial'in navigator)){alert('Deze browser ondersteunt Web Serial niet. Gebruik Chrome of Edge op een computer.');return;}
+ try{port=await navigator.serial.requestPort();await port.open({baudRate:115200});writer=port.writable.getWriter();setStatus('Verbonden',true);$('connect').textContent='✓ Verbonden';$('connect').disabled=true;readLoop();await sendConfig();}
+ catch(e){setStatus('Niet verbonden');alert('Verbinden is niet gelukt: '+e.message);}}
+async function readLoop(){if(!port||!port.readable)return;const decoder=new TextDecoderStream(),pipePromise=port.readable.pipeTo(decoder.writable).catch(()=>{});reader=decoder.readable.getReader();readLoopActive=true;let buffer='';
+ try{while(readLoopActive){const {value,done}=await reader.read();if(done)break;buffer+=value;const lines=buffer.split(/\r?\n/);buffer=lines.pop();
+ for(const line of lines){if(line.startsWith('STEP,')){const n=Number(line.split(',')[1])-1;if(n>=0&&n<16)showPlayStep(n);}if(line.startsWith('ERR,'))setStatus('ESP32: '+line.slice(4),true);}}}catch(e){console.warn(e);}await pipePromise;}
+function showPlayStep(step){document.querySelectorAll('.cell.playing').forEach(x=>x.classList.remove('playing'));const cells=document.querySelectorAll('.cell');for(let ch=0;ch<NCH;ch++)cells[ch*NST+step].classList.add('playing');$('stepreadout').textContent='Stap '+(step+1)+' / 16';}
+$('connect').addEventListener('click',connect);$('start').addEventListener('click',async()=>{await sendConfig();await send('START\n');});$('stop').addEventListener('click',async()=>{await send('STOP\n');document.querySelectorAll('.cell.playing').forEach(x=>x.classList.remove('playing'));$('stepreadout').textContent='Gestopt';});
+$('bpm').addEventListener('change',sendConfig);$('clear').addEventListener('click',()=>{for(let ch=0;ch<NCH;ch++)for(let s=0;s<NST;s++)pattern[ch][s]=false;document.querySelectorAll('.cell').forEach(x=>x.classList.remove('active'));sendConfig();});
+buildGrid();buildCV();
+</script></body></html>
