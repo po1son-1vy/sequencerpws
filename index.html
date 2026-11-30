@@ -122,6 +122,7 @@ h2 { font-size: 17px; margin: 0; font-weight: 600; }
 <div class="footer"><span>Sequencer voor mijn profielwerkstuk · eerste versie</span><span>USB Serial · 115200 baud</span></div>
 </main>
 <script>
+// Hier bewaar ik de 8 patronen en de CV-waarden die naar de ESP32 gaan.
 const NCH=8,NST=16,pattern=Array.from({length:NCH},()=>Array(NST).fill(false)),cv=Array(NCH).fill(0);
 const NOTE_NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 const noteMidi=Array(NCH).fill(48); // C3 is the starting note for each channel
@@ -136,6 +137,7 @@ function buildGrid(){const grid=$('grid');grid.append(document.createElement('di
  b.addEventListener('click',()=>{pattern[ch][s]=!pattern[ch][s];b.classList.toggle('active',pattern[ch][s]);sendConfig();});grid.append(b);}}}
 function midiToName(midi){return NOTE_NAMES[midi%12]+(Math.floor(midi/12)-1);}
 function midiToHz(midi){return 440*Math.pow(2,(midi-69)/12);}
+// De MS-20 gebruikt Hz/V. Een octaaf hoger betekent dus 2 keer zoveel spanning.
 function pitchToDacValue(midi){
   // Korg MS-20 uses Hz/V: one octave higher means twice the control voltage.
   const ratio=Math.pow(2,(midi-36)/12); // C2 is the reference note (MIDI 36)
@@ -175,12 +177,16 @@ function buildCV(){
   }
   $('c2code').addEventListener('change',updatePitchCalibration);
 }
+// Maak één bericht met het tempo, alle toonhoogtes en alle aan/uit-stappen.
 function makeConfig(){const masks=pattern.map(row=>row.reduce((m,on,s)=>on?(m|(1<<s)):m,0));return ['CFG',Math.max(30,Math.min(300,Number($('bpm').value)||120)),...cv,...masks].join(',')+'\n';}
+// Verstuur een regel tekst via USB naar de ESP32.
 async function send(line){if(!writer)return;try{await writer.write(new TextEncoder().encode(line));}catch(e){setStatus('Verbinding verloren');console.error(e);}}
 function sendConfig(){if(writer)send(makeConfig());}
+// Vraag de gebruiker om de ESP32 te kiezen en open daarna de USB-verbinding.
 async function connect(){if(!('serial'in navigator)){alert('Deze browser ondersteunt Web Serial niet. Gebruik Chrome of Edge op een computer.');return;}
  try{port=await navigator.serial.requestPort();await port.open({baudRate:115200});writer=port.writable.getWriter();setStatus('Verbonden',true);$('connect').textContent='✓ Verbonden';$('connect').disabled=true;readLoop();await sendConfig();}
  catch(e){setStatus('Niet verbonden');alert('Verbinden is niet gelukt: '+e.message);}}
+// Lees terug wat de ESP32 verstuurt, bijvoorbeeld welke stap wordt afgespeeld.
 async function readLoop(){if(!port||!port.readable)return;const decoder=new TextDecoderStream(),pipePromise=port.readable.pipeTo(decoder.writable).catch(()=>{});reader=decoder.readable.getReader();readLoopActive=true;let buffer='';
  try{while(readLoopActive){const {value,done}=await reader.read();if(done)break;buffer+=value;const lines=buffer.split(/\r?\n/);buffer=lines.pop();
  for(const line of lines){if(line.startsWith('STEP,')){const n=Number(line.split(',')[1])-1;if(n>=0&&n<16)showPlayStep(n);}if(line.startsWith('ERR,'))setStatus('ESP32: '+line.slice(4),true);}}}catch(e){console.warn(e);}await pipePromise;}
