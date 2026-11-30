@@ -87,11 +87,12 @@ h2 { font-size: 17px; margin: 0; font-weight: 600; }
 .cell.active.playing { background: #f1c878; }
 .cvlist { display: grid; grid-template-columns: repeat(2, minmax(240px, 1fr)); gap: 8px; }
 .cvrow {
-  display: grid; grid-template-columns: 48px 1fr 50px; gap: 10px;
+  display: grid; grid-template-columns: 48px minmax(110px, 1fr) minmax(125px, auto); gap: 10px;
   align-items: center; padding: 8px 10px; background: #f7f7f7;
   border: 1px solid #dddddd;
 }
-.cvrow label { font-size: 13px; font-weight: bold; color: #333333; }\n.cvrow select { min-width: 0; padding: 6px; border: 1px solid #bbbbbb; background: #ffffff; color: #222222; }
+.cvrow label { font-size: 13px; font-weight: bold; color: #333333; }
+.cvrow select { min-width: 0; padding: 6px; border: 1px solid #bbbbbb; background: #ffffff; color: #222222; }\n.cvrow select { min-width: 0; padding: 6px; border: 1px solid #bbbbbb; background: #ffffff; color: #222222; }
 .cvrow input { width: 100%; accent-color: #897abf; }
 .cvval { text-align: right; color: #514379; font-size: 12px; }
 .footer {
