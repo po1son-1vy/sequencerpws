@@ -91,7 +91,7 @@ h2 { font-size: 17px; margin: 0; font-weight: 600; }
   align-items: center; padding: 8px 10px; background: #f7f7f7;
   border: 1px solid #dddddd;
 }
-.cvrow label { font-size: 13px; font-weight: bold; color: #333333; }
+.cvrow label { font-size: 13px; font-weight: bold; color: #333333; }\n.cvrow select { min-width: 0; padding: 6px; border: 1px solid #bbbbbb; background: #ffffff; color: #222222; }
 .cvrow input { width: 100%; accent-color: #897abf; }
 .cvval { text-align: right; color: #514379; font-size: 12px; }
 .footer {
@@ -117,11 +117,14 @@ h2 { font-size: 17px; margin: 0; font-weight: 600; }
 <div class="control">Tempo <input id="bpm" type="number" min="30" max="300" value="120"><span>BPM</span></div><div class="spacer"></div><button id="clear">Wis patroon</button></div><p class="note">Verbind via USB in Chrome of Edge op een computer. De ESP32 moet de bijbehorende firmware hebben.</p></section>
 <section class="panel"><div class="section-head"><h2>Patroon instellen</h2><div class="legend"><span><i class="key active"></i>Actief</span><span><i class="key play"></i>Afspelen</span></div></div>
 <div class="grid-wrap"><div class="grid" id="grid"></div></div><div class="footer"><span><i class="pulse"></i><span id="stepreadout">Klaar om af te spelen</span></span><span>Elke rij is één gate-kanaal</span></div></section>
-<section class="panel"><div class="section-head"><h2>CV-waarde per kanaal</h2><span class="sub">12-bit DAC-waarde · 0–4095</span></div><div class="cvlist" id="cvlist"></div><p class="note">Deze schuiven stellen één vaste CV-waarde per kanaal in. De 16 stappen schakelen de gate aan of uit.</p></section>
+<section class="panel"><div class="section-head"><h2>Toonhoogte per kanaal (MS-20)</h2><span class="sub">Hz/V · noten C2 t/m C5</span></div><div class="control" style="display:inline-flex;margin-bottom:12px">DAC-waarde voor C2 <input id="c2code" type="number" min="1" max="511" value="511"></div><div class="cvlist" id="cvlist"></div><p class="note">Kies per kanaal een noot. Bij Hz/V verdubbelt de spanning bij ieder octaaf omhoog. De C2-referentiewaarde is instelbaar om de toonhoogte later te kalibreren. De uiteindelijke spanning hangt ook af van de uitgangselektronica.</p></section>
 <div class="footer"><span>Sequencer voor mijn profielwerkstuk · eerste versie</span><span>USB Serial · 115200 baud</span></div>
 </main>
 <script>
 const NCH=8,NST=16,pattern=Array.from({length:NCH},()=>Array(NST).fill(false)),cv=Array(NCH).fill(0);
+const NOTE_NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const noteMidi=Array(NCH).fill(48); // C3 is the starting note for each channel
+let c2DacCode=511; // Calibration value: DAC code assigned to C2
 let port=null,writer=null,reader=null,readLoopActive=false;
 const $=id=>document.getElementById(id);
 function setStatus(msg,connected=false){$('status').textContent=msg;$('dot').classList.toggle('on',connected);$('start').disabled=!connected;$('stop').disabled=!connected;}
@@ -130,9 +133,47 @@ function buildGrid(){const grid=$('grid');grid.append(document.createElement('di
  for(let ch=0;ch<NCH;ch++){const label=document.createElement('div');label.className='channel';label.innerHTML='<span class="chmark"></span>CH '+(ch+1);grid.append(label);
  for(let s=0;s<NST;s++){const b=document.createElement('button');b.className='cell';b.type='button';b.setAttribute('aria-label',`Kanaal ${ch+1}, stap ${s+1}`);
  b.addEventListener('click',()=>{pattern[ch][s]=!pattern[ch][s];b.classList.toggle('active',pattern[ch][s]);sendConfig();});grid.append(b);}}}
-function buildCV(){const box=$('cvlist');for(let ch=0;ch<NCH;ch++){const row=document.createElement('div');row.className='cvrow';const lab=document.createElement('label');lab.textContent='CH '+(ch+1);
- const slider=document.createElement('input');slider.type='range';slider.min=0;slider.max=4095;slider.value=0;const val=document.createElement('span');val.className='cvval';val.textContent='0';
- slider.addEventListener('input',()=>{cv[ch]=Number(slider.value);val.textContent=cv[ch];sendConfig();});row.append(lab,slider,val);box.append(row);}}
+function midiToName(midi){return NOTE_NAMES[midi%12]+(Math.floor(midi/12)-1);}
+function midiToHz(midi){return 440*Math.pow(2,(midi-69)/12);}
+function pitchToDacValue(midi){
+  // Korg MS-20 uses Hz/V: one octave higher means twice the control voltage.
+  const ratio=Math.pow(2,(midi-36)/12); // C2 is the reference note (MIDI 36)
+  return Math.max(0,Math.min(4095,Math.round(c2DacCode*ratio)));
+}
+function updatePitchChannel(ch,info){
+  cv[ch]=pitchToDacValue(noteMidi[ch]);
+  info.textContent=midiToHz(noteMidi[ch]).toFixed(1)+' Hz · DAC '+cv[ch];
+}
+function updatePitchCalibration(){
+  c2DacCode=Math.max(1,Math.min(511,Number($('c2code').value)||511));
+  document.querySelectorAll('.cvrow').forEach((row,ch)=>{
+    const info=row.querySelector('.cvval');
+    updatePitchChannel(ch,info);
+  });
+  sendConfig();
+}
+function buildCV(){
+  const box=$('cvlist');
+  for(let ch=0;ch<NCH;ch++){
+    const row=document.createElement('div');row.className='cvrow';
+    const lab=document.createElement('label');lab.textContent='Kanaal '+(ch+1);
+    const select=document.createElement('select');select.setAttribute('aria-label','Toonhoogte kanaal '+(ch+1));
+    for(let midi=36;midi<=72;midi++){
+      const option=document.createElement('option');option.value=String(midi);option.textContent=midiToName(midi);
+      select.append(option);
+    }
+    select.value=String(noteMidi[ch]);
+    const info=document.createElement('span');info.className='cvval';
+    select.addEventListener('change',()=>{
+      noteMidi[ch]=Number(select.value);
+      updatePitchChannel(ch,info);
+      sendConfig();
+    });
+    row.append(lab,select,info);box.append(row);
+    updatePitchChannel(ch,info);
+  }
+  $('c2code').addEventListener('change',updatePitchCalibration);
+}
 function makeConfig(){const masks=pattern.map(row=>row.reduce((m,on,s)=>on?(m|(1<<s)):m,0));return ['CFG',Math.max(30,Math.min(300,Number($('bpm').value)||120)),...cv,...masks].join(',')+'\n';}
 async function send(line){if(!writer)return;try{await writer.write(new TextEncoder().encode(line));}catch(e){setStatus('Verbinding verloren');console.error(e);}}
 function sendConfig(){if(writer)send(makeConfig());}
