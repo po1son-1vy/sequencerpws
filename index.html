@@ -3,42 +3,122 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pulse — 8×16 Sequencer</title>
+<title>Mijn sequencer - 8 bij 16 stappen</title>
 <style>
-:root{color-scheme:dark;--bg:#0c1018;--panel:#151c28;--line:#2a3749;--muted:#93a4ba;--text:#edf3fb;--accent:#63e6be;--accent2:#7aa7ff;--hot:#ffb86b}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1b2c3b 0,transparent 38%),var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif}
-main{max-width:1180px;margin:auto;padding:30px 22px 50px}header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px}
-.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--accent),#5b9dff);display:grid;place-items:center;color:#07131a;font-weight:900;font-size:20px}
-h1{font-size:22px;letter-spacing:.02em;margin:0}.sub{color:var(--muted);font-size:12px;margin-top:2px}.status{display:flex;align-items:center;gap:9px;padding:9px 13px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:#111925}
-.dot{width:8px;height:8px;border-radius:50%;background:#738196}.dot.on{background:var(--accent);box-shadow:0 0 12px #63e6be88}
-.panel{background:linear-gradient(180deg,#182230,#131b27);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 14px 40px #0003;margin-bottom:16px}
-.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}button,input{font:inherit}button{border:1px solid var(--line);background:#202c3b;color:var(--text);padding:10px 15px;border-radius:10px;cursor:pointer;font-weight:650;transition:.15s}
-button:hover{border-color:#61758e;transform:translateY(-1px)}button.primary{background:var(--accent);color:#082019;border-color:transparent}button.stop{background:#38232b;color:#ff9ca9;border-color:#633744}button:disabled{opacity:.45;cursor:not-allowed;transform:none}
-.control{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#101824;color:var(--muted)}.control input{width:64px;background:transparent;border:0;color:var(--text);outline:none}
-.control input[type=range]{width:125px;accent-color:var(--accent)}.spacer{flex:1}.note{color:var(--muted);font-size:12px;margin:12px 2px 0}
-.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}h2{font-size:15px;margin:0;letter-spacing:.04em;text-transform:uppercase;color:#c4d1e1}
-.legend{display:flex;gap:14px;color:var(--muted);font-size:12px}.key{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;background:#273749}.key.active{background:var(--accent)}.key.play{background:var(--hot)}
-.grid-wrap{overflow-x:auto;padding-bottom:4px}.grid{display:grid;grid-template-columns:76px repeat(16,minmax(34px,1fr));gap:7px;min-width:760px;align-items:center}
-.stepnum{text-align:center;color:#8293a9;font-size:11px;padding-bottom:4px}.stepnum.beat{color:var(--text);font-weight:800}
-.channel{display:flex;align-items:center;gap:8px;color:#d9e5f2;font-weight:700}.chmark{width:7px;height:24px;border-radius:4px;background:var(--accent2)}
-.cell{height:36px;border:1px solid #344256;border-radius:8px;background:#202b39;cursor:pointer;transition:.12s;position:relative;padding:0}
-.cell:hover{border-color:#9db2cb;background:#29394b}.cell.active{background:linear-gradient(145deg,#75f0c6,#3bbf9c);border-color:#83f3d0;box-shadow:0 3px 14px #54dcb344}
-.cell.playing{outline:2px solid var(--hot);outline-offset:2px}.cell.active.playing{background:linear-gradient(145deg,#ffe0a8,#ffad62);border-color:#ffe0a8}
-.cvlist{display:grid;grid-template-columns:repeat(2,minmax(260px,1fr));gap:12px}.cvrow{display:grid;grid-template-columns:52px 1fr 55px;gap:12px;align-items:center;padding:10px 12px;background:#111a26;border:1px solid #263448;border-radius:11px}
-.cvrow label{font-size:12px;font-weight:750;color:#c9d7e7}.cvrow input{width:100%;accent-color:var(--accent)}.cvval{text-align:right;color:var(--accent);font-variant-numeric:tabular-nums;font-size:12px}
-.footer{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin-top:12px}.pulse{width:8px;height:8px;border-radius:50%;background:var(--hot);display:inline-block;margin-right:6px}
-@media(max-width:700px){main{padding:18px 12px}.panel{padding:14px}.cvlist{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.spacer{display:none}.toolbar{align-items:stretch}.control{flex:1;justify-content:space-between}}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #eeeeee;
+  color: #222222;
+  font: 15px Arial, Helvetica, sans-serif;
+}
+main { max-width: 1050px; margin: 0 auto; padding: 20px 16px 40px; }
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid #cccccc;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo {
+  width: 38px; height: 38px; display: grid; place-items: center;
+  background: #d9d2f3; color: #30245b; font-weight: bold;
+  border: 1px solid #aaa0cf;
+}
+h1 { font-size: 22px; margin: 0; font-weight: 600; }
+.sub { color: #666666; font-size: 13px; margin-top: 4px; }
+.status {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; background: #f5f5f5;
+  border: 1px solid #cccccc; color: #444444;
+}
+.dot { width: 9px; height: 9px; background: #999999; border-radius: 50%; }
+.dot.on { background: #319b54; }
+.panel {
+  background: #ffffff; border: 1px solid #cccccc;
+  padding: 16px; margin-bottom: 14px;
+}
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+button, input { font: inherit; }
+button {
+  padding: 8px 12px; border: 1px solid #999999;
+  background: #eeeeee; color: #222222; cursor: pointer;
+}
+button:hover { background: #e2e2e2; }
+button.primary { background: #ded8f2; border-color: #9b8fc4; color: #30245b; }
+button.stop { background: #f4dddd; border-color: #c99b9b; color: #702525; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.control {
+  display: flex; align-items: center; gap: 7px;
+  padding: 6px 9px; border: 1px solid #cccccc; background: #f7f7f7; color: #333333;
+}
+.control input { width: 62px; padding: 3px; border: 1px solid #bbbbbb; background: white; color: #222222; }
+.spacer { flex: 1; }
+.note { color: #666666; font-size: 13px; margin: 10px 0 0; }
+.section-head {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; margin-bottom: 12px;
+}
+h2 { font-size: 17px; margin: 0; font-weight: 600; }
+.legend { display: flex; gap: 12px; color: #555555; font-size: 12px; }
+.key { display: inline-block; width: 10px; height: 10px; margin-right: 4px; background: #dddddd; border: 1px solid #aaaaaa; }
+.key.active { background: #b9ade5; border-color: #897abf; }
+.key.play { background: #f1c878; border-color: #c49b48; }
+.grid-wrap { overflow-x: auto; padding-bottom: 4px; }
+.grid {
+  display: grid; grid-template-columns: 65px repeat(16, minmax(32px, 1fr));
+  gap: 5px; min-width: 700px; align-items: center;
+}
+.stepnum { text-align: center; color: #666666; font-size: 12px; padding-bottom: 4px; }
+.stepnum.beat { color: #222222; font-weight: bold; }
+.channel { display: flex; align-items: center; gap: 7px; color: #333333; font-weight: bold; }
+.chmark { width: 5px; height: 20px; background: #9b8fc4; }
+.cell {
+  height: 31px; padding: 0; border: 1px solid #bbbbbb;
+  background: #f2f2f2; cursor: pointer;
+}
+.cell:hover { background: #e7e2f5; }
+.cell.active { background: #b9ade5; border-color: #897abf; }
+.cell.playing { outline: 2px solid #d49b35; outline-offset: 1px; }
+.cell.active.playing { background: #f1c878; }
+.cvlist { display: grid; grid-template-columns: repeat(2, minmax(240px, 1fr)); gap: 8px; }
+.cvrow {
+  display: grid; grid-template-columns: 48px 1fr 50px; gap: 10px;
+  align-items: center; padding: 8px 10px; background: #f7f7f7;
+  border: 1px solid #dddddd;
+}
+.cvrow label { font-size: 13px; font-weight: bold; color: #333333; }
+.cvrow input { width: 100%; accent-color: #897abf; }
+.cvval { text-align: right; color: #514379; font-size: 12px; }
+.footer {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; color: #666666; font-size: 12px; margin-top: 10px;
+}
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: #d49b35; display: inline-block; margin-right: 6px; }
+@media(max-width:700px) {
+  main { padding: 10px; }
+  header { align-items: flex-start; flex-direction: column; }
+  .panel { padding: 12px; }
+  .cvlist { grid-template-columns: 1fr; }
+  .spacer { display: none; }
+  .toolbar { align-items: stretch; }
+  .control { justify-content: space-between; }
+}
 </style>
 </head>
 <body><main>
-<header><div class="brand"><div class="logo">P</div><div><h1>PULSE / STEP SEQUENCER</h1><div class="sub">8 kanalen · 16 stappen · ESP32-S3 + MCP4728</div></div></div><div class="status"><span class="dot" id="dot"></span><span id="status">Niet verbonden</span></div></header>
+<header><div class="brand"><div class="logo">S</div><div><h1>Mijn sequencer</h1><div class="sub">8 kanalen en 16 stappen - ESP32-S3</div></div></div><div class="status"><span class="dot" id="dot"></span><span id="status">Niet verbonden</span></div></header>
 <section class="panel"><div class="toolbar">
 <button class="primary" id="connect">↔ Verbinden met ESP32</button><button class="primary" id="start" disabled>▶ Start</button><button class="stop" id="stop" disabled>■ Stop</button>
 <div class="control">Tempo <input id="bpm" type="number" min="30" max="300" value="120"><span>BPM</span></div><div class="spacer"></div><button id="clear">Wis patroon</button></div><p class="note">Verbind via USB in Chrome of Edge op een computer. De ESP32 moet de bijbehorende firmware hebben.</p></section>
-<section class="panel"><div class="section-head"><h2>Step pattern</h2><div class="legend"><span><i class="key active"></i>Actief</span><span><i class="key play"></i>Afspelen</span></div></div>
+<section class="panel"><div class="section-head"><h2>Patroon instellen</h2><div class="legend"><span><i class="key active"></i>Actief</span><span><i class="key play"></i>Afspelen</span></div></div>
 <div class="grid-wrap"><div class="grid" id="grid"></div></div><div class="footer"><span><i class="pulse"></i><span id="stepreadout">Klaar om af te spelen</span></span><span>Elke rij is één gate-kanaal</span></div></section>
-<section class="panel"><div class="section-head"><h2>CV-uitgang per kanaal</h2><span class="sub">12-bit DAC-waarde · 0–4095</span></div><div class="cvlist" id="cvlist"></div><p class="note">Deze schuiven stellen één vaste CV-waarde per kanaal in. De 16 stappen schakelen de gate aan of uit.</p></section>
-<div class="footer"><span>Pulse Sequencer · prototype v0.1</span><span>USB Serial · 115200 baud</span></div>
+<section class="panel"><div class="section-head"><h2>CV-waarde per kanaal</h2><span class="sub">12-bit DAC-waarde · 0–4095</span></div><div class="cvlist" id="cvlist"></div><p class="note">Deze schuiven stellen één vaste CV-waarde per kanaal in. De 16 stappen schakelen de gate aan of uit.</p></section>
+<div class="footer"><span>Sequencer voor mijn profielwerkstuk · eerste versie</span><span>USB Serial · 115200 baud</span></div>
 </main>
 <script>
 const NCH=8,NST=16,pattern=Array.from({length:NCH},()=>Array(NST).fill(false)),cv=Array(NCH).fill(0);
