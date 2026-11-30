@@ -1,34 +1,56 @@
-# Mijn sequencer — 8 kanalen × 16 stappen
+# Mijn sequencer
 
-Een eerste browsersequencer voor een ESP32-S3-N16R8 en twee MCP4728-DAC's.
+Dit is de website en de ESP32-code voor mijn profielwerkstuk. Het idee is om met een laptop een ritme te maken en dat via een ESP32-S3 naar een analoge synthesizer te sturen.
 
-## Bestanden
+Ik gebruik een raster met 8 kanalen en 16 stappen. De website stuurt de instellingen via USB naar de ESP32. De ESP32 regelt de gate-signalen en stuurt de toonhoogtewaarden naar twee MCP4728-DAC's.
 
-- index.html — websitebediening.
-- esp32_s3_sequencer.ino — Arduino-sketch voor de ESP32-S3.
-- .github/workflows/pages.yml — publicatie via GitHub Pages.
+## De bestanden
 
-## Toonhoogte voor de Korg MS-20
+- `index.html`: dit is de website die ik op mijn laptop open.
+- `esp32_s3_sequencer.ino`: dit is het Arduino-programma voor de ESP32.
+- `.github/workflows/pages.yml`: hiermee wordt de website naar GitHub Pages gepubliceerd.
 
-De website laat per kanaal een noot kiezen van C2 tot en met C5. De toon wordt omgerekend naar een DAC-code volgens Hz/V: als de frequentie een octaaf hoger wordt, verdubbelt de bijbehorende spanning. De formule is:
+## Wat de website kan
 
-V(n) / V(C2) = 2^((n - C2) / 12)
+- Per kanaal 16 stappen aan- en uitzetten.
+- Het tempo instellen.
+- Per kanaal een toon kiezen van C2 tot C5.
+- De ESP32 via USB verbinden en starten of stoppen.
 
-De instelling 'DAC-waarde voor C2' is een kalibratiewaarde. De standaardwaarde 511 is een startpunt, geen gegarandeerde stemkalibratie. De uiteindelijke toonhoogte moet worden gecontroleerd met de echte uitgangselektronica en de MS-20.
+De website gebruikt JavaScript om met de ESP32 te communiceren. Dit werkt in Chrome of Edge, omdat deze browsers Web Serial ondersteunen.
 
-De MCP4728's worden in de ESP32-sketch ingesteld op de interne 2,048V-referentie met 2x versterking. Daardoor is het DAC-bereik maximaal 4,096V. Voor de MS-20 CV-ingang (0 tot +8V) is een externe buffer/versterker nodig die de spanning naar het juiste bereik schaalt. Kalibreer de schakeling voordat je de synthesizer aansluit.
+## Waarom twee MCP4728-DAC's?
 
-Let op: de Korg MS-20 is monofonisch. Acht CV-kanalen betekenen dus niet dat hij acht onafhankelijke noten tegelijk kan spelen. De acht uitgangen zijn afzonderlijke sequencerkanalen; voor een praktijktest op de MS-20 gebruik je één passende CV/gate-route.
+De ESP32-S3 heeft zelf geen DAC. Daarom gebruik ik twee MCP4728's. Een MCP4728 heeft vier analoge uitgangen, dus met twee stuks krijg ik acht CV-uitgangen. De DAC's hebben 12-bit resolutie, wat betekent dat ze 4096 verschillende waarden kunnen maken.
 
-## Hardwareaandachtspunten
+De ESP32 praat met de DAC's via I2C. Daarvoor zijn twee draden nodig: SDA voor de data en SCL voor de klok. De twee DAC's krijgen elk een eigen adres, zodat de ESP32 ze uit elkaar kan houden.
 
-- Controleer de I2C-adressen van de twee DAC-modules (standaard in deze sketch: 0x60 en 0x61).
-- De SDA/SCL-pinnen (GPIO 8 en 9) en gate-pinnen zijn voorbeelden. Controleer de pinout van jouw ESP32-S3-board.
-- De gate-uitgangen zijn 3,3V logica. Sluit ze niet rechtstreeks aan op MS-20-triggeringangen: de MS-20 gebruikt triggerverbindingen met andere elektrische niveaus/polariteit. Gebruik geschikte transistor- of signaalconditionering.
-- Test eerst met een multimeter of oscilloscoop.
+## Toonhoogte en de Korg MS-20
 
-## Website publiceren
+De Korg MS-20 gebruikt Hz/V. Dat betekent dat de spanning verdubbelt als de toon een octaaf hoger wordt. De website rekent de gekozen noot daarom om naar een DAC-waarde. Als referentie gebruik ik C2.
 
-De GitHub Actions-workflow publiceert de site naar GitHub Pages. In de repository moet bij Settings → Pages → Build and deployment → Source de optie GitHub Actions zijn geselecteerd.
+De waarde bij C2 kan op de website worden aangepast. Dit is nodig omdat de echte spanning en toonhoogte nog moeten worden afgesteld met de gebouwde elektronica en de MS-20. De standaardwaarde is dus alleen een beginwaarde.
 
-Website: https://po1son-1vy.github.io/sequencerpws/
+## Aansluitingen die nu in het programma staan
+
+- GPIO 8: SDA
+- GPIO 9: SCL
+- DAC-adres 0x60: eerste MCP4728
+- DAC-adres 0x61: tweede MCP4728
+- GPIO 4, 5, 6, 7, 15, 16, 17 en 18: gate-uitgangen
+
+Dit zijn de pinnen die ik nu in de code heb ingevuld. Controleer wel of ze op mijn ESP32-S3-bord beschikbaar zijn en pas ze aan als dat nodig is.
+
+## Wat nog belangrijk is
+
+Dit is nog een prototype en ik heb de hele schakeling nog niet getest met de synthesizer.
+
+De MCP4728 staat in het programma ingesteld op maximaal 4,096 V. Voor het CV-bereik van de MS-20 is nog een extra schakeling nodig om de spanning goed aan te passen. De gate-uitgangen van de ESP32 zijn 3,3 V en moeten ook aangepast worden voordat ze op de MS-20 worden aangesloten. Eerst meten met een multimeter of oscilloscoop dus.
+
+De website heeft op dit moment één toonhoogte per kanaal. De 16 stappen zetten de gate aan of uit. Een andere toonhoogte per stap en aparte triggeruitgangen moeten nog worden toegevoegd. Ook is de MS-20 monofonisch, dus hij speelt niet acht verschillende noten tegelijk.
+
+## Website
+
+De website staat hier:
+
+https://po1son-1vy.github.io/sequencerpws/
