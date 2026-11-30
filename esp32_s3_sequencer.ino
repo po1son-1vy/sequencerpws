@@ -1,21 +1,19 @@
 /*
-  8x16 MS-20 Hz/V Sequencer
-  Board: ESP32-S3-N16R8
-  Libraries:
-    - Adafruit MCP4728
-  USB serial protocol matches index.html:
-    CFG,bpm,cv0..cv7,mask0..mask7
-    START
-    STOP
+  Dit is het Arduino-programma voor mijn sequencer.
+  Ik gebruik een ESP32-S3 en twee MCP4728-DAC's.
 
-  IMPORTANT:
-  - MCP4728 outputs are configured for internal 2.048V reference with 2x gain
-    (0..4.096V maximum).
-  - An external analog output stage is still required to scale/buffer the
-    DAC voltage for the MS-20's 0..+8V Hz/V pitch input.
-  - Gate pins are 3.3V logic and must NOT be connected directly to MS-20
-    trigger inputs without suitable transistor/level/polarity interface.
-  - Check pin assignments against your exact ESP32-S3 board.
+  De website stuurt deze commando's via USB:
+  CFG = instellingen (tempo, toonhoogtes en stappen)
+  START = beginnen met afspelen
+  STOP = stoppen
+
+  Let op:
+  - De DAC's kunnen in deze instelling maximaal 4,096 V uitsturen.
+    Voor de MS-20 is nog een extra schakeling nodig om de spanning
+    naar het juiste bereik te brengen.
+  - De gate-pinnen van de ESP32 zijn 3,3 V. Sluit deze niet direct
+    aan op de MS-20. Hiervoor is ook een aanpassingsschakeling nodig.
+  - Controleer de pinnen op je eigen ESP32-S3-bord.
 */
 
 #include <Wire.h>
@@ -26,7 +24,7 @@ static const int SCL_PIN = 9;
 static const uint8_t DAC1_ADDR = 0x60;
 static const uint8_t DAC2_ADDR = 0x61;
 
-// Example gate GPIOs; verify these pins on your exact ESP32-S3 board.
+// Dit zijn de pinnen die ik nu voor de 8 gate-uitgangen gebruik.
 static const int GATE_PINS[8] = {4, 5, 6, 7, 15, 16, 17, 18};
 
 Adafruit_MCP4728 dac1;
@@ -43,8 +41,8 @@ String inputLine;
 void setCV(uint8_t channel, uint16_t value) {
   value = constrain(value, 0, 4095);
 
-  // Use a fixed 0..4.096V DAC range so the browser's pitch-code mapping
-  // has a predictable scale. External circuitry scales this to the MS-20.
+  // Ik stel de DAC in op een bereik van 0 tot 4,096 V.
+  // De extra elektronica moet dit later aanpassen voor de MS-20.
   if (channel < 4) {
     dac1.setChannelValue((MCP4728_channel_t)channel, value,
                          MCP4728_VREF_INTERNAL, MCP4728_GAIN_2X);
@@ -54,10 +52,12 @@ void setCV(uint8_t channel, uint16_t value) {
   }
 }
 
+// Zet alle gate-uitgangen uit.
 void allGatesLow() {
   for (int i = 0; i < 8; i++) digitalWrite(GATE_PINS[i], LOW);
 }
 
+// Kijk per kanaal of de huidige stap aan staat en stuur de uitgangen aan.
 void outputStep() {
   for (int ch = 0; ch < 8; ch++) {
     const bool active = (patternMask[ch] & (1u << currentStep)) != 0;
@@ -69,8 +69,9 @@ void outputStep() {
   Serial.println(currentStep + 1);
 }
 
+// Haal de instellingen uit het bericht dat de website heeft gestuurd.
 void parseConfig(const String &line) {
-  // CFG,bpm,cv0..cv7,mask0..mask7 = 18 comma-separated fields.
+  // Het bericht bestaat uit tempo, 8 CV-waarden en 8 patroonwaarden.
   const int EXPECTED = 18;
   String fields[EXPECTED];
   int count = 0;
@@ -107,6 +108,7 @@ void parseConfig(const String &line) {
   Serial.println("OK,CONFIG");
 }
 
+// Controleer welk commando er vanaf de website binnenkomt.
 void handleLine(String line) {
   line.trim();
 
@@ -128,6 +130,7 @@ void handleLine(String line) {
   }
 }
 
+// Dit wordt één keer uitgevoerd als de ESP32 opstart.
 void setup() {
   Serial.begin(115200);
   const unsigned long waitStart = millis();
@@ -150,6 +153,7 @@ void setup() {
   }
 }
 
+// Dit blijft steeds herhalen zolang de ESP32 aan staat.
 void loop() {
   while (Serial.available()) {
     const char c = (char)Serial.read();
@@ -168,7 +172,7 @@ void loop() {
       outputStep();
       currentStep = (currentStep + 1) % 16;
 
-      // Sixteenth-note interval: four steps per quarter note.
+      // Een stap is een zestiende noot: er zijn 4 stappen per kwartnoot.
       const unsigned long stepInterval =
           (unsigned long)(60000000.0f / (bpm * 4.0f));
       nextStepMicros += stepInterval;
