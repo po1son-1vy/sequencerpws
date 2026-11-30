@@ -6,14 +6,6 @@
   CFG = instellingen (tempo, toonhoogtes en stappen)
   START = beginnen met afspelen
   STOP = stoppen
-
-  Let op:
-  - De DAC's kunnen in deze instelling maximaal 4,096 V uitsturen.
-    Voor de MS-20 is nog een extra schakeling nodig om de spanning
-    naar het juiste bereik te brengen.
-  - De gate-pinnen van de ESP32 zijn 3,3 V. Sluit deze niet direct
-    aan op de MS-20. Hiervoor is ook een aanpassingsschakeling nodig.
-  - Controleer de pinnen op je eigen ESP32-S3-bord.
 */
 
 #include <Wire.h>
